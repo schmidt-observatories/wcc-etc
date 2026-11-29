@@ -58,6 +58,10 @@ of wavelength :math:`\lambda` lands ``grating.offset_px(wavelength)`` pixels
 from the zeroth order (29-58 px for 350-700 nm on the IMX455). The image holds
 orders -1 to +2 by default (``orders=``). The PSF is rendered every 25 nm, with
 the telescope jitter; pass ``psf=`` for anything other than an Airy pattern.
+``grating.rate_image(oversample=k)`` returns the noiseless e-/s image on k x k
+fine pixels per detector pixel (k odd), dispersion along x, with the zeroth
+order on the centre fine pixel of the ``canvas()`` origin; shifting it by whole
+fine pixels and summing k x k blocks places a source at a sub-pixel position.
 The sky is slitless too: every pixel collects zodiacal light from the whole
 passband of the half. The spectrum is integrated over 1 nm bins, so an emission
 line narrower than a bin keeps its flux.
