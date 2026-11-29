@@ -23,7 +23,7 @@ try:
 
     release = wcc_etc.__version__
 except Exception:  # pragma: no cover - docs should still build
-    release = "0.1.1"
+    release = "0.1.2"
 version = ".".join(release.split(".")[:2])
 
 # -- General configuration ---------------------------------------------------

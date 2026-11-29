@@ -6,7 +6,7 @@ from scipy.integrate import trapezoid
 
 import wcc_etc
 from tests.helpers import make_scene
-from wcc_etc.grating import GratingSimulation
+from wcc_etc.grating import GratingDevelopmentWarning, GratingSimulation
 from wcc_etc.psfsim import PSFSource
 
 
@@ -231,3 +231,10 @@ class TestAdversarialReviewRegressions:
         g.sim.set_scene(make_host_scene())
         with pytest.raises(NotImplementedError):
             g.get_band_snr(1)
+
+
+class TestDevelopmentWarning:
+    def test_construction_warns(self):
+        """Building a grating simulation says it is under development."""
+        with pytest.warns(GratingDevelopmentWarning):
+            GratingSimulation.from_sensor_and_scene("zwo", make_scene())

@@ -45,6 +45,7 @@ from .simulation import Simulation
 
 __all__ = [
     "GRATING_HALVES",
+    "GratingDevelopmentWarning",
     "GratingSimulation",
     "edge_coating",
     "fused_silica_index",
@@ -68,6 +69,13 @@ GRATING_HALVES = {
         "bands": {"i": (700, 850), "z": (835, 1100)},
     },
 }
+
+
+class GratingDevelopmentWarning(UserWarning):
+    """The grating ETC is under development: its design parameters are provisional.
+
+    Silence with ``warnings.simplefilter("ignore", GratingDevelopmentWarning)``.
+    """
 
 
 def fused_silica_index(wave_nm):
@@ -172,6 +180,12 @@ class GratingSimulation:
             raise ValueError(
                 f"half must be one of {sorted(GRATING_HALVES)}, got {half!r}"
             )
+        warnings.warn(
+            "the grating ETC is under development: its design parameters and "
+            "throughput are provisional and results will change",
+            GratingDevelopmentWarning,
+            stacklevel=2,
+        )
         self.sim = simulation
         self.check_scene()
         self.half = half

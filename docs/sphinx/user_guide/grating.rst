@@ -5,6 +5,9 @@ Slitless grating
    Under development. The grating design (line density, blaze wavelengths,
    passbands, coatings) and its throughput are still being defined. The
    defaults and the numbers on this page are provisional and will change.
+   Building a ``GratingSimulation`` emits a
+   :class:`~wcc_etc.grating.GratingDevelopmentWarning`; silence it with
+   ``warnings.simplefilter("ignore", wcc_etc.grating.GratingDevelopmentWarning)``.
 
 ``wcc_etc.grating`` models the low-resolution slitless grating studied as a
 replacement for one 2.0 mm WCC filter (WCC grating trade memo, 2026-11-16): a
