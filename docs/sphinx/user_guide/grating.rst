@@ -35,8 +35,7 @@ Throughput
 ----------
 
 The sensor curve is ``"zwo:nofilter"`` or ``"qcmos:nofilter"``: the end-of-life
-telescope (bare-aluminium M1, three protected-silver mirrors, contamination, 5%
-reserve) times the WCC contamination and 5% reserve times the detector QE, from
+telescope times the WCC contamination and reserve times the detector QE, from
 the Lazuli throughput budget v0.4. The grating multiplies it by the edge coating
 (0.95 in band, 15 nm edges) and by the scalar diffraction efficiency of the
 staircase in each order
@@ -52,7 +51,12 @@ from the zeroth order (29-58 px for 350-700 nm on the IMX455). The image holds
 orders -1 to +2 by default (``orders=``). The PSF is rendered every 25 nm, with
 the telescope jitter; pass ``psf=`` for anything other than an Airy pattern.
 The sky is slitless too: every pixel collects zodiacal light from the whole
-passband of the half.
+passband of the half. The spectrum is integrated over 1 nm bins, so an emission
+line narrower than a bin keeps its flux.
+
+``simulate(time, n_reads=...)`` draws each frame separately; its saturation
+mask flags a pixel that saturates in any frame. Extended (profiled) scene
+elements raise ``NotImplementedError``.
 
 Per-band SNR
 ------------
@@ -62,8 +66,14 @@ trace by the length of the band along the first order. The signal is the
 first-order light of the source in the box; the noise adds the other orders,
 any unresolved host, the sky, the dark current and the read noise of the box
 pixels, once per read. Partially covered boundary pixels enter with their
-fractional weight. ``get_band_exptime_for_snr`` warns when a solved exposure
-saturates the brightest pixel.
+fractional weight in the signal and its square in the variance. The image must
+include order +1 (``orders=``), and ``n_reads`` must be a positive integer.
+``get_band_snr`` and ``get_band_exptime_for_snr`` warn when the brightest pixel
+saturates.
+
+Results are cached per grating and follow the wrapped simulation: changing the
+scene, sensor or telescope through ``grating.sim`` (``set_scene``, ``update``,
+``update_scene`` ...) recomputes them.
 
 Limits
 ------

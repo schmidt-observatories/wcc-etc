@@ -10,6 +10,9 @@
   Tutorial `09_slitless_grating.ipynb`.
 - New sensor bands `zwo:nofilter` and `qcmos:nofilter`: end-of-life telescope times WCC
   contamination and reserve times detector QE, from the Lazuli throughput budget v0.4.
+- Fix: `Simulation.update_scene`, `update_sensor` and `update_telescope` now drop the
+  cached PSF profile, render bundles and effective wavelength, as `Simulation.update`
+  already did. Results computed after one of those calls no longer reuse stale values.
 
 ## v0.1.1 (2026-10-25)
 
