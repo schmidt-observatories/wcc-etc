@@ -1,0 +1,4 @@
+figures/
+data/timeline_*.csv.gz
+*.pptx
+__pycache__/
