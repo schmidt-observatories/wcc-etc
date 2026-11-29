@@ -312,7 +312,9 @@ class GratingSimulation:
         nx = x0 + int(np.ceil(max(ends + [0.0]))) + pad + 1
         return self.psf_npix, nx, x0, pad
 
-    def rate_image(self, orders=None, psf_step_nm=25.0, source_only=False):
+    def rate_image(
+        self, orders=None, psf_step_nm=25.0, source_only=False, oversample=1
+    ):
         """Noiseless e-/s image of the point sources, dispersion along x.
 
         The trace of each ``psf_step_nm`` wavelength bin is laid down at its
@@ -321,14 +323,41 @@ class GratingSimulation:
         out unresolved contaminants (e.g. a point-like host). For the red half
         the PSF is transposed here, so that :meth:`oriented` returns it in its
         detector orientation.
+
+        ``oversample`` (a positive odd integer k) returns the image on a grid of
+        k x k fine pixels per detector pixel, in e-/s per fine pixel, with shape
+        ``(k * ny, k * nx)`` for the ``(ny, nx)`` of :meth:`canvas`. The zeroth
+        order is on fine pixel ``(k * y0 + k // 2, k * x0 + k // 2)``, the
+        centre of detector pixel ``(y0, x0)``. Shifting the fine image by whole
+        fine pixels and summing k x k blocks places the source at a sub-pixel
+        position on the detector.
         """
         orders = self.orders if orders is None else tuple(orders)
-        key = ("image", orders, float(psf_step_nm), bool(source_only))
+        k = oversample
+        if (
+            isinstance(k, bool)
+            or not isinstance(k, (int, np.integer))
+            or k < 1
+            or k % 2 == 0
+        ):
+            raise ValueError(f"oversample must be a positive odd integer, got {k!r}")
+        k = int(k)
+        key = ("image", orders, float(psf_step_nm), bool(source_only), k)
         if key in self.cache:
             return self.cache[key]
         ny, nx, x0, y0 = self.canvas()
+        ny, nx = ny * k, nx * k
         point = self.element_rates()[0 if source_only else 1]
         ctx = ImageSimulator(self.sim, npix=self.psf_npix)._context()
+        if k > 1:
+            # the PSF on the fine grid; 3 sub-samples per fine pixel are enough
+            ctx = dataclasses.replace(
+                ctx,
+                npix=self.psf_npix * k,
+                pixel_size_um=ctx.pixel_size_um / k,
+                plate_scale_mas=ctx.plate_scale_mas / k,
+                oversample=3,
+            )
         image = np.zeros((ny, nx))
         bins = np.floor((self.wave_nm - self.wave_nm[0]) / psf_step_nm).astype(int)
         dw = np.gradient(self.wave_nm)
@@ -338,7 +367,8 @@ class GratingSimulation:
             row = np.zeros(nx + 1)
             for m in orders:
                 flux = point[sel] * self.efficiency(m, wave) * dw[sel]  # e-/s
-                x = x0 + self.offset_px(wave, m)
+                # centre of detector pixel i is fine pixel k * i + k // 2
+                x = k * (x0 + self.offset_px(wave, m)) + k // 2
                 ok = (x >= 0) & (x < nx - 1)
                 i = np.floor(x[ok]).astype(int)
                 frac = x[ok] - i
@@ -347,7 +377,7 @@ class GratingSimulation:
             if not row.any():
                 continue
             trace = np.zeros((ny, nx))
-            trace[y0] = row[:nx]
+            trace[k * y0 + k // 2] = row[:nx]
             psf = self.psf.render(
                 dataclasses.replace(ctx, wavelength_m=float(wave.mean()) * 1e-9)
             )

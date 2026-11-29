@@ -8,6 +8,9 @@
   600-1100 nm, i z). Renders the dispersed image (orders -1 to +2), the peak pixel and
   saturation, and the SNR and exposure time per band in a box along the first order.
   Tutorial `09_slitless_grating.ipynb`.
+- `GratingSimulation.rate_image(oversample=k)`: the dispersed image on k x k fine pixels
+  per detector pixel (k odd), for placing sources at sub-pixel positions in a
+  full-frame simulation (wcc-sim).
 - New sensor bands `zwo:nofilter` and `qcmos:nofilter`: end-of-life telescope times WCC
   contamination and reserve times detector QE, from the Lazuli throughput budget v0.4.
 - Fix: `Simulation.update_scene`, `update_sensor` and `update_telescope` now drop the

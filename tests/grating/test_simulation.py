@@ -231,3 +231,44 @@ class TestAdversarialReviewRegressions:
         g.sim.set_scene(make_host_scene())
         with pytest.raises(NotImplementedError):
             g.get_band_snr(1)
+
+
+def bin_blocks(image, k):
+    """Sum k x k blocks of a fine image down to detector pixels."""
+    ny, nx = image.shape[0] // k, image.shape[1] // k
+    return image.reshape(ny, k, nx, k).sum(axis=(1, 3))
+
+
+class TestOversample:
+    def test_fine_grid_shape(self, blue):
+        """Each detector pixel becomes k x k fine pixels."""
+        ny, nx, _, _ = blue.canvas()
+        assert blue.rate_image(oversample=3).shape == (3 * ny, 3 * nx)
+
+    def test_conserves_flux(self, blue):
+        """The fine image holds the same total rate as the detector image."""
+        fine, coarse = blue.rate_image(oversample=3), blue.rate_image()
+        assert fine.sum() == pytest.approx(coarse.sum(), rel=1e-3)
+
+    def test_binned_matches_detector_image(self, blue):
+        """Binning the fine image gives the detector-sampled image."""
+        fine, coarse = blue.rate_image(oversample=3), blue.rate_image()
+        assert np.abs(bin_blocks(fine, 3) - coarse).max() < 0.02 * coarse.max()
+
+    def test_zeroth_order_on_centre_fine_pixel(self, blue):
+        """The zeroth order sits on the centre fine pixel of the origin pixel."""
+        _, _, x0, y0 = blue.canvas()
+        image = blue.rate_image(orders=(0,), oversample=3)
+        peak = np.unravel_index(image.argmax(), image.shape)
+        assert peak == (3 * y0 + 1, 3 * x0 + 1)
+
+    def test_red_half_orients_fine_image(self, red):
+        """The red half's fine image turns to dispersion along columns."""
+        ny, nx = red.oriented(red.rate_image(oversample=3)).shape
+        assert ny > nx
+
+    @pytest.mark.parametrize("value", [0, 2, -3, 1.5, "3"])
+    def test_rejects_bad_oversample(self, blue, value):
+        """The factor must be a positive odd integer."""
+        with pytest.raises(ValueError, match="oversample"):
+            blue.rate_image(oversample=value)
