@@ -1,13 +1,16 @@
 # Changelog
 
-## Unreleased
+## v0.1.2 (2026-11-29)
 
 - Slitless grating ETC (`wcc_etc.grating`, `GratingSimulation`): the two-zone R ~ 20
   blazed transmission grating of the WCC grating trade study, on the IMX455 or the
   HWK4123. One half per simulation (`half="blue"`: 350-700 nm, u g r; `half="red"`:
   600-1100 nm, i z). Renders the dispersed image (orders -1 to +2), the peak pixel and
   saturation, and the SNR and exposure time per band in a box along the first order.
-  Tutorial `09_slitless_grating.ipynb`.
+  Tutorial `09_slitless_grating.ipynb`. Under development: the design parameters are
+  still being defined, so defaults and results are provisional. The grating interface and
+  defaults may change in any release; building a `GratingSimulation` emits a
+  `wcc_etc.grating.GratingDevelopmentWarning`.
 - `GratingSimulation.rate_image(oversample=k)`: the dispersed image on k x k fine pixels
   per detector pixel (k odd), for placing sources at sub-pixel positions in a
   full-frame simulation (wcc-sim).

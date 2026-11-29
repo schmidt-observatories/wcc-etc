@@ -1,5 +1,10 @@
 """Low-resolution slitless grating in a WCC filter slot.
 
+.. note::
+   Under development. The grating design (line density, blaze wavelengths,
+   passbands, coatings) and its throughput are still being defined, so the
+   defaults and the results here are provisional and will change.
+
 Model of the two-zone R ~ 20 blazed transmission grating of the WCC grating
 trade study (G. Furesz, 2026-11-16): a 16-level fused-silica staircase 70 mm in
 front of the sensor, 4.414 lines/mm, with one passband per half so that first
@@ -40,6 +45,7 @@ from .simulation import Simulation
 
 __all__ = [
     "GRATING_HALVES",
+    "GratingDevelopmentWarning",
     "GratingSimulation",
     "edge_coating",
     "fused_silica_index",
@@ -63,6 +69,13 @@ GRATING_HALVES = {
         "bands": {"i": (700, 850), "z": (835, 1100)},
     },
 }
+
+
+class GratingDevelopmentWarning(UserWarning):
+    """The grating ETC is under development: its design parameters are provisional.
+
+    Silence with ``warnings.simplefilter("ignore", GratingDevelopmentWarning)``.
+    """
 
 
 def fused_silica_index(wave_nm):
@@ -122,6 +135,9 @@ def box_weights(n, center, half_width):
 class GratingSimulation:
     """ETC for one half of the slitless grating on one WCC sensor.
 
+    Under development: the design parameters are still being defined and the
+    defaults are provisional.
+
     Parameters
     ----------
     simulation : Simulation
@@ -164,6 +180,12 @@ class GratingSimulation:
             raise ValueError(
                 f"half must be one of {sorted(GRATING_HALVES)}, got {half!r}"
             )
+        warnings.warn(
+            "the grating ETC is under development: its design parameters and "
+            "throughput are provisional and results will change",
+            GratingDevelopmentWarning,
+            stacklevel=2,
+        )
         self.sim = simulation
         self.check_scene()
         self.half = half

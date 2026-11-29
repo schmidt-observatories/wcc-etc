@@ -93,6 +93,9 @@ scene.host.show_image(0.0169)      # the galaxy image on the WCC plate scale
 
 ## A slitless grating in a filter slot
 
+> **Under development.** The grating design and its throughput are still being
+> defined; defaults and results are provisional.
+
 `GratingSimulation` models the R ~ 20 two-zone grating of the WCC grating trade
 study on the IMX455 (`"zwo"`) or the HWK4123 (`"qcmos"`). The blue half
 (350-700 nm) gives u, g, r in one exposure and the red half (600-1100 nm) gives
@@ -126,7 +129,7 @@ See the `notebooks/` directory for example tutorials:
 | `09_slitless_grating.ipynb` | A slitless grating in a filter slot: `GratingSimulation` on the IMX455 and the HWK4123, the dispersed image, SNR per band against magnitude, comparison with the grating trade memo. |
 
 
-# Known limitations (0.1.1)
+# Known limitations (0.1.2)
 
 - The zodiacal background is a fixed V = 22.5 mag/arcsec² (Vega) with no dependence on ecliptic latitude, solar elongation or season. The L3 requirement value is 22.1 (#98).
 - The noise model has photon, dark and read terms only: no systematic floor (flat field, intrapixel × jitter, gain drift), no sky-estimation variance, no cosmic rays, no stray-light background (#100).

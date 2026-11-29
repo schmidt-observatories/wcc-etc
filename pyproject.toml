@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wcc_etc"
-version = "0.1.1"
+version = "0.1.2"
 authors = [
   {name = "Gudmundur Stefansson", email = "gstefansson@schmidtsciences.org"},
   {name = "Mickael Rigault", email = "m.rigault@ip2i.in2p3.fr"},
@@ -73,6 +73,7 @@ where = ["src"]
 ]
 
 [tool.pytest.ini_options]
+filterwarnings = ["ignore::wcc_etc.grating.GratingDevelopmentWarning"]
 testpaths = ["tests"]
 pythonpath = ["."]
 
