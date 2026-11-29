@@ -1,5 +1,8 @@
 # Science cases for the WCC slitless grating
 
+> **Under development.** The grating design (line density, blaze wavelengths, passbands, coatings) and its
+> throughput are still being defined. Every number here is provisional and will change with them.
+
 What the two-zone R ≈ 20 grating of the WCC trade study (G. Fűrész, 2026-11-16) can do, on the IMX455 and on
 the HWK4123. Built on `wcc_etc.GratingSimulation` (see `../09_slitless_grating.ipynb` for the model itself) and
 on `lazuli-obs` for the sky through the orbit.
