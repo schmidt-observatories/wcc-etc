@@ -1,6 +1,11 @@
 Slitless grating
 ================
 
+.. warning::
+   Under development. The grating design (line density, blaze wavelengths,
+   passbands, coatings) and its throughput are still being defined. The
+   defaults and the numbers on this page are provisional and will change.
+
 ``wcc_etc.grating`` models the low-resolution slitless grating studied as a
 replacement for one 2.0 mm WCC filter (WCC grating trade memo, 2026-11-16): a
 16-level fused-silica staircase 70 mm in front of the sensor, 4.414 lines/mm,

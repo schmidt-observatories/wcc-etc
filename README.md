@@ -93,6 +93,9 @@ scene.host.show_image(0.0169)      # the galaxy image on the WCC plate scale
 
 ## A slitless grating in a filter slot
 
+> **Under development.** The grating design and its throughput are still being
+> defined; defaults and results are provisional.
+
 `GratingSimulation` models the R ~ 20 two-zone grating of the WCC grating trade
 study on the IMX455 (`"zwo"`) or the HWK4123 (`"qcmos"`). The blue half
 (350-700 nm) gives u, g, r in one exposure and the red half (600-1100 nm) gives
