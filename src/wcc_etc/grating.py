@@ -620,8 +620,8 @@ class GratingSimulation:
             :meth:`oriented`), e.g. a cutout of a full-frame simulation. Its
             variance is estimated from its own counts.
         origin : (row, column), optional
-            Pixel of the zeroth-order image in ``image_e``. Default the
-            :meth:`canvas` origin.
+            Position of the zeroth-order image in ``image_e``, in pixels (may
+            be fractional). Default the :meth:`canvas` origin.
         background_e : float, optional
             Sky plus dark level of ``image_e`` in electrons per pixel. Default
             the model level for ``time``.
@@ -654,8 +654,11 @@ class GratingSimulation:
             image_e = np.asarray(image_e, dtype=float)
             expected = np.clip(image_e, 0.0, None)  # variance from the data
             if origin is not None:
-                columns = columns + int(origin[1]) - x0
-                y0 = int(origin[0])
+                # whole-pixel move of the columns; the fraction goes into the
+                # wavelengths and the centre of the box
+                columns = columns + int(round(origin[1])) - x0
+                wave = (columns - float(origin[1])) / self.dispersion_px_per_nm
+                y0 = float(origin[0])
         if columns[0] < 0 or columns[-1] >= image_e.shape[1]:
             raise ValueError("the first-order trace does not fit in `image_e`")
         if background_e is None:
@@ -666,8 +669,10 @@ class GratingSimulation:
         variance = (expected[:, columns] * wy[:, None] ** 2).sum(axis=0)
         variance = variance + (wy**2).sum() * read_noise**2 * n_reads
         electrons_err = np.sqrt(variance)
+        # at the wavelengths of these columns (they move with a fractional origin)
+        response = np.interp(wave, self.trace_columns()[1], self.response())
         with np.errstate(divide="ignore", invalid="ignore"):
-            scale = np.where(self.response() > 0, 1.0 / (self.response() * t), np.nan)
+            scale = np.where(response > 0, 1.0 / (response * t), np.nan)
             unit = self.unit_flux_rates()
             model = np.where(unit > 0, self.element_rates()[0] / unit, np.nan)
         # the source spectrum averaged over the wavelengths of each pixel

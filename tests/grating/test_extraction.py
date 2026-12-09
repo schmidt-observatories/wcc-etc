@@ -113,6 +113,18 @@ class TestExternalImage:
         moved = blue.extract_spectrum(TIME, image_e=padded, origin=(y0 + 3, x0 + 7))
         assert moved["flux"] == pytest.approx(spectrum["flux"])
 
+    def test_fractional_origin_is_followed(self, blue, spectrum):
+        """A source 0.4 px along the trace is extracted at wavelengths moved by it."""
+        k = 5
+        fine = np.roll(blue.rate_image(oversample=k), 2, axis=1)  # 2 fine px = 0.4 px
+        ny, nx, x0, y0 = blue.canvas()
+        image = fine.reshape(ny, k, nx, k).sum(axis=(1, 3)) * TIME
+        moved = blue.extract_spectrum(
+            TIME, image_e=image, origin=(y0, x0 + 0.4), background_e=0.0
+        )
+        expected = np.interp(moved["wave_nm"], spectrum["wave_nm"], spectrum["flux"])
+        assert moved["flux"][2:-2] == pytest.approx(expected[2:-2], rel=0.03)
+
     def test_trace_off_the_image_raises(self, blue):
         """An image too small for the trace is refused."""
         with pytest.raises(ValueError, match="does not fit"):
