@@ -45,8 +45,8 @@ full well clips first, so pass ``gain_mode="low"`` to
 :meth:`~wcc_etc.Simulation.from_sensorfilter` for bright targets.
 
 :meth:`~wcc_etc.Simulation.plot_peak_pixel` draws the peak pixel against
-exposure time with the ceiling dashed and the onset dotted. For a 12th
-magnitude star in the g band, the two sensors differ by more than an order of
+exposure time with the ceiling dashed and the onset dotted. For an r = 12
+star observed in the g band, the two sensors differ by more than an order of
 magnitude in how long they can expose:
 
 .. plot::
