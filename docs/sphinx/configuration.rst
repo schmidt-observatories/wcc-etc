@@ -32,7 +32,7 @@ The available combinations:
      - The same detector one wave either side of focus (``+1`` / ``-1``) and
        two waves out (``2``); ``from_sensorfilter`` picks the matching
        :class:`~wcc_etc.DefocusPSF`.
-   * - ``qcmos:u`` / ``qcmos:g`` / ``qcmos:r`` / ``qcmos:i`` / ``qcmos:z`` / ``qcmos:bb``
+   * - ``qcmos:u`` / ``qcmos:g`` / ``qcmos:i`` / ``qcmos:z`` / ``qcmos:bb``
      - Hamamatsu qCMOS (HWK4123)
      - 12-bit, 4.6 µm pixels, ``adc_max = 4095``. Two gain modes, selected
        with ``gain_mode=``: ``"high"`` (32x, 7.42 ADU/e, 0.25 e read noise,
@@ -46,9 +46,10 @@ The ``zwo`` and ``hwk`` configs back the Sony and qCMOS sensors respectively.
    The H-alpha bands ``zwo:halpha2`` / ``zwo:halpha6`` / ``zwo:halpha20``
    (2, 6 and 20 nm wide) have EOL throughput files. ``zwo:hbeta`` /
    ``zwo:heii`` exist as placeholders but have no throughput file yet, so they
-   are not usable until those CSVs are added. ``qcmos:r`` has a throughput
-   curve but no position in the WCC filter layout, so it works with
-   ``from_sensor_and_scene`` but not with ``from_sensorfilter``.
+   are not usable until those CSVs are added. The qCMOS has no r filter
+   installed, so there is no ``qcmos:r`` band. Its throughput curve,
+   ``wcc_hwk_r_throughput.csv``, stays in the package data for historical
+   reference only.
 
 The configuration files
 ------------------------

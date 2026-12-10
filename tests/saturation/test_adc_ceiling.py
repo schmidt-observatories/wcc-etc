@@ -14,20 +14,20 @@ def ceiling_e(sensor):
 
 class TestQcmosGainModes:
     def test_default_mode_is_high_gain(self):
-        s = make_simulation(sensor="qcmos:r").sensor
+        s = make_simulation(sensor="qcmos:g").sensor
         assert s.gain.to(u.electron / u.ct).value == pytest.approx(1 / 7.42, rel=1e-3)
 
     def test_low_gain_mode_gain(self):
-        s = wcc_etc.Sensor.from_name("qcmos:r", gain_mode="low")
+        s = wcc_etc.Sensor.from_name("qcmos:g", gain_mode="low")
         assert s.gain.to(u.electron / u.ct).value == pytest.approx(1 / 0.242, rel=1e-3)
 
     def test_low_gain_mode_read_noise_includes_margin(self):
-        s = wcc_etc.Sensor.from_name("qcmos:r", gain_mode="low")
+        s = wcc_etc.Sensor.from_name("qcmos:g", gain_mode="low")
         assert s.read_noise.to(u.electron / u.pix).value == pytest.approx(2.33 * 2.0)
 
     def test_unknown_mode_raises(self):
         with pytest.raises(ValueError, match="gain_mode"):
-            wcc_etc.Sensor.from_name("qcmos:r", gain_mode="medium")
+            wcc_etc.Sensor.from_name("qcmos:g", gain_mode="medium")
 
     def test_from_sensorfilter_threads_gain_mode(self):
         sim = wcc_etc.Simulation.from_sensorfilter(
@@ -44,16 +44,16 @@ class TestAdcCeiling:
 
     def test_qcmos_high_gain_adc_clips_before_well(self):
         """12-bit at 7.42 ADU/e clips at 552 e-, below the 7500 e- well."""
-        s = make_simulation(sensor="qcmos:r").sensor
+        s = make_simulation(sensor="qcmos:g").sensor
         assert ceiling_e(s) == pytest.approx(4095 / 7.42, rel=1e-3)
 
     def test_qcmos_low_gain_adc_covers_full_well(self):
         """12-bit at 0.242 ADU/e reaches 16,900 e-, so the 7500 e- well binds."""
-        s = wcc_etc.Sensor.from_name("qcmos:r", gain_mode="low")
+        s = wcc_etc.Sensor.from_name("qcmos:g", gain_mode="low")
         assert ceiling_e(s) >= s.meta["well_depth"]
 
     def test_qcmos_well_depth(self):
-        s = make_simulation(sensor="qcmos:r").sensor
+        s = make_simulation(sensor="qcmos:g").sensor
         assert s.meta["well_depth"] == 7500
 
 

@@ -45,9 +45,9 @@ full well clips first, so pass ``gain_mode="low"`` to
 :meth:`~wcc_etc.Simulation.from_sensorfilter` for bright targets.
 
 :meth:`~wcc_etc.Simulation.plot_peak_pixel` draws the peak pixel against
-exposure time with the ceiling dashed and the onset dotted. For a 12th
-magnitude star the two sensors differ by more than an order of magnitude in
-how long they can expose:
+exposure time with the ceiling dashed and the onset dotted. For an r = 12
+star observed in the g band, the two sensors differ by more than an order of
+magnitude in how long they can expose:
 
 .. plot::
    :context: reset
@@ -60,10 +60,10 @@ how long they can expose:
    wcc_etc.set_wcc_style()
 
    bright = get_scene("G5V", mag=12, background="zodi", bandpass="johnson_r")
-   texp = np.logspace(-2, 3, 200)
+   texp = np.logspace(-3, 3, 200)
 
    fig, ax = plt.subplots()
-   for label in ("sony:r", "qcmos:r"):
+   for label in ("sony:g", "qcmos:g"):
        sim = Simulation.from_sensor_and_scene(label, bright)
        sim.plot_peak_pixel(texp, units="e-", ax=ax, label=label)
 

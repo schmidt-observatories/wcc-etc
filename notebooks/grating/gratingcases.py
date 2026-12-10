@@ -7,23 +7,27 @@ noise and the number of reads. ``FilterModel`` does the same for a WCC imaging
 filter, for the grating-against-filters comparisons.
 """
 
+import os
 import warnings
 
 import numpy as np
 import wcc_etc
 from astropy import units as u
 from wcc_etc.grating import GRATING_HALVES, GratingSimulation
+from wcc_etc.io import get_sensor_config
 
 __all__ = [
     "BANDS",
     "BAND_COLORS",
     "HALVES",
+    "HISTORICAL_FILTER_THROUGHPUTS",
     "SENSORS",
     "SENSOR_COLORS",
     "SUB_EXPOSURE_S",
     "ZODI_V",
     "BandModel",
     "FilterModel",
+    "filter_simulation",
     "flat_scene",
     "models",
     "reads_for",
@@ -31,6 +35,9 @@ __all__ = [
 
 SENSORS = {"zwo": "IMX455", "qcmos": "HWK4123"}
 SENSOR_COLORS = {"zwo": "#00798c", "qcmos": "#d1495b"}
+# Baseline filters with no public sensor band: (kind, band) -> retained throughput CSV.
+# The HWK4123 has no r filter installed; its curve is kept for theoretical comparisons.
+HISTORICAL_FILTER_THROUGHPUTS = {("qcmos", "r"): "wcc_hwk_r_throughput.csv"}
 HALVES = ("blue", "red")
 BANDS = {half: tuple(GRATING_HALVES[half]["bands"]) for half in HALVES}
 BAND_COLORS = {
@@ -183,6 +190,30 @@ class BandModel(NoiseModel):
             }
 
 
+def filter_simulation(kind, band, scene, gain_mode=None):
+    """A filter-image ``Simulation``, including the historical-only baseline filters.
+
+    The HWK4123 has no r filter installed, so ``qcmos:r`` is not a public sensor
+    band. The five-filter baseline of these trade studies is theoretical, though,
+    and keeps a qCMOS r filter: its throughput comes from the retained historical
+    curve, on the same qCMOS sensor configuration every other qCMOS band uses.
+    """
+    curve = HISTORICAL_FILTER_THROUGHPUTS.get((kind, band))
+    if curve is None:
+        return wcc_etc.Simulation.from_sensor_and_scene(
+            f"{kind}:{band}", scene, gain_mode=gain_mode
+        )
+    # Any public band of the same sensor gives the base config; only the
+    # throughput path depends on the band.
+    config = get_sensor_config(kind, "g", gain_mode=gain_mode)
+    config["sensor"]["path_total_throughput"] = os.path.join(
+        "throughput", "20260304_wcc_throughputs", curve
+    )
+    sim = wcc_etc.Simulation.from_config(config)
+    sim.set_scene(scene)
+    return sim
+
+
 class FilterModel(NoiseModel):
     """Closed-form imaging SNR in one WCC filter (in-focus Airy aperture)."""
 
@@ -190,9 +221,7 @@ class FilterModel(NoiseModel):
         scene = flat_scene() if scene is None else scene
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            sim = wcc_etc.Simulation.from_sensor_and_scene(
-                f"{kind}:{band}", scene, gain_mode=gain_mode
-            )
+            sim = filter_simulation(kind, band, scene, gain_mode=gain_mode)
             rates = sim._countrates_in_aperture(units="e/s", as_dict=True)
             npix = sim.psf_profile["num_psf_pixels"]
             self.peak = sim.get_peak_pixel(1.0, units="e-").value
