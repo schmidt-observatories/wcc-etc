@@ -32,8 +32,8 @@ The balance of these terms decides how the SNR scales. When the source
 dominates, SNR grows as the square root of the exposure time and gains a
 factor of about 1.6 per magnitude. When sky or read noise dominates, SNR grows
 linearly with the source and a magnitude costs a factor of 2.5. The two
-sensors below cross from one regime to the other at different magnitudes
-because the qCMOS has far lower read noise:
+sensors below, both in the g band, cross from one regime to the other at
+different magnitudes because the qCMOS has far lower read noise:
 
 .. plot::
    :context: reset
@@ -48,7 +48,7 @@ because the qCMOS has far lower read noise:
    scene = get_scene("G5V", mag=20, background="zodi", bandpass="johnson_r")
 
    fig, (ax_mag, ax_t) = plt.subplots(1, 2, figsize=(11, 4))
-   for label in ("sony:r", "qcmos:r"):
+   for label in ("sony:g", "qcmos:g"):
        sim = Simulation.from_sensor_and_scene(label, scene)
        sim.plot_snr_vs_mag(np.arange(14, 25), time=60, ax=ax_mag, label=label)
        sim.plot_exptime_for_snr([5, 10, 20, 50, 100], ax=ax_t, label=label)

@@ -119,7 +119,9 @@ SENSORS = {
         "bb": "wcc_hwk_bb_throughput.csv",  # "Lazuli_WCC_kepler_20251010_eol_qCMOS",
         "u": "wcc_hwk_u_throughput.csv",
         "g": "wcc_hwk_g_throughput.csv",  # "Lazuli_WCC_g_20250907_EOL_qCMOS",
-        "r": "wcc_hwk_r_throughput.csv",  # "Lazuli_WCC_r_20251008_EOL_qCMOS",
+        # No r filter is installed on the qCMOS, so there is no "r" band. Its curve,
+        # wcc_hwk_r_throughput.csv ("Lazuli_WCC_r_20251008_EOL_qCMOS"), is kept in
+        # the package data for historical reference only.
         "i": "wcc_hwk_i_throughput.csv",
         "z": "wcc_hwk_z_throughput.csv",  # None,
         "nofilter": "wcc_hwk_nofilter_throughput.csv",
@@ -508,12 +510,14 @@ def get_sensor_config(kind, band, gain_mode=None, **kwargs):
     kind = KIND_NAMES.get(kind, kind)
     kind_sensors = SENSORS.get(kind)
     if band not in kind_sensors:
-        raise ValueError(f"{kind_sensors} sensor do not have {band} band.")
+        raise ValueError(
+            f"{kind} sensor does not have {band} band; available: {sorted(kind_sensors)}"
+        )
     else:
         throughput_filter = kind_sensors.get(band)
         if throughput_filter is None:
             raise NotImplementedError(
-                "{kind_sensors} {band} sensor exists but no throghputcurve implemented yet."
+                f"{kind} {band} band exists but no throughput curve is implemented yet."
             )
 
     # Build the config file

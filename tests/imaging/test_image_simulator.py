@@ -140,7 +140,7 @@ class TestImageSimulator:
             "sony:r", make_scene(mag=15), npix=64
         )
         hwk = ImageSimulator.from_sensor_and_scene(
-            "qcmos:r", make_scene(mag=15), npix=64
+            "qcmos:g", make_scene(mag=15), npix=64
         )
         rs = sony.simulate(time=10, add_noise=False)
         rh = hwk.simulate(time=10, add_noise=False)

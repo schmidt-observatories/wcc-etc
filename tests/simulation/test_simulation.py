@@ -257,7 +257,7 @@ class TestGetImageSnr:
         assert r_defo > r_airy
 
     def test_runs_on_qcmos(self):
-        sim = make_simulation(mag=16, sensor="qcmos:r")
+        sim = make_simulation(mag=16, sensor="qcmos:g")
         assert sim.get_image_snr(time=60)["snr"] > 0
 
     def test_no_background_snr_is_positive(self):

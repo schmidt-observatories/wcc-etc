@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Removed the `qcmos:r` sensor band: no r filter is installed on the qCMOS (HWK4123).
+  Its throughput file, `wcc_hwk_r_throughput.csv`, is kept for historical reference only.
+  Use `qcmos:u`, `g`, `i`, `z`, `bb`, or `nofilter`, or `zwo:r` for the r band on the
+  IMX455.
+
 ## v0.1.2 (2026-11-29)
 
 - Slitless grating ETC (`wcc_etc.grating`, `GratingSimulation`): the two-zone R ~ 20

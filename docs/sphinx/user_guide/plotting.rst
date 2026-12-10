@@ -228,7 +228,7 @@ directly. Overlaying the sensors shows what each ``kind:band`` selects:
    :context: close-figs
 
    fig, ax = plt.subplots()
-   for label in ("sony:r", "sony:bb", "qcmos:r"):
+   for label in ("sony:r", "sony:bb", "qcmos:g"):
        plot_bandpass_mpl(Sensor.from_config(label), ax=ax, label=label)
    ax.legend()
 

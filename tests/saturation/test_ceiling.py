@@ -28,21 +28,21 @@ class TestSensorSaturationE:
 
     def test_qcmos_high_gain_binds_on_adc(self):
         """12-bit at 7.42 ADU/e clips at 552 e-, below the 7500 e- well."""
-        s = make_simulation(sensor="qcmos:r").sensor
+        s = make_simulation(sensor="qcmos:g").sensor
         assert s.saturation_e.to(u.electron).value == pytest.approx(
             4095 / 7.42, rel=1e-3
         )
 
     def test_qcmos_high_gain_limit_is_adc(self):
-        assert make_simulation(sensor="qcmos:r").sensor.saturation_limit == "adc"
+        assert make_simulation(sensor="qcmos:g").sensor.saturation_limit == "adc"
 
     def test_qcmos_low_gain_limit_is_well(self):
-        s = wcc_etc.Sensor.from_name("qcmos:r", gain_mode="low")
+        s = wcc_etc.Sensor.from_name("qcmos:g", gain_mode="low")
         assert s.saturation_limit == "well"
 
     def test_bias_reduces_adc_headroom(self):
         """Bias eats ADC range: the ceiling drops by bias * gain."""
-        s = make_simulation(sensor="qcmos:r").sensor
+        s = make_simulation(sensor="qcmos:g").sensor
         before = s.saturation_e.to(u.electron).value
         s.meta["bias_level"] = 100
         after = s.saturation_e.to(u.electron).value
@@ -63,7 +63,7 @@ class TestMaskUsesCeiling:
         assert saturation_mask_from_image_e(s, np.array([mid]))[0]
 
     def test_mask_respects_bias(self):
-        s = make_simulation(sensor="qcmos:r").sensor
+        s = make_simulation(sensor="qcmos:g").sensor
         s.meta["bias_level"] = 1000
         just_below_unbiased = s.adc_max.value * s.gain.value - 1.0
         assert saturation_mask_from_image_e(s, np.array([just_below_unbiased]))[0]

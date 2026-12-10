@@ -20,7 +20,16 @@ Each notebook writes its figures to `figures/` (not tracked).
 
 ## Running
 
-Needs `wcc-etc` at PR #131 or later, `lazuli-obs` (notebook 3), `lazuli-exo` (notebook 5), and the `gks` matplotlib style.
+Needs `wcc-etc` at PR #131 or later, `lazuli-obs` (notebook 3), and `lazuli-exo` (notebook 5). Each notebook
+tries to load the `gks` matplotlib style. If the style is missing, it warns and uses the matplotlib default.
+`lazuli-obs` is not on PyPI; install it from a clone next to `wcc-etc`:
+
+```sh
+gh repo clone schmidt-observatories/lazuli-obs ../lazuli-obs   # from the wcc-etc root
+.venv/bin/python -m pip install -e ../lazuli-obs
+```
+
+Then run the notebooks:
 
 ```sh
 cd notebooks/grating
@@ -30,6 +39,9 @@ jupyter nbconvert --to notebook --execute --inplace 0*.ipynb
 - `gratingcases.py` holds the shared closed-form noise model (`BandModel`, `FilterModel`), the cached
   lazuli-obs timelines, and `transmission_spectrum(planet, vmag, ...)`: the lazuli-exo model spectrum of a
   planet at the grating's resolution elements with its error bars.
+- The five-filter baseline is theoretical. The HWK4123 has no r filter installed and `qcmos:r` is not a
+  public wcc-etc band, so `FilterModel("qcmos", "r")` reads the retained historical curve
+  `wcc_hwk_r_throughput.csv` (`gratingcases.HISTORICAL_FILTER_THROUGHPUTS`).
 - `data/timeline_*.csv.gz` are those timelines (48 directions, every 8 h, one year per orbit). They are not
   tracked: the first run of notebook 3 computes them, about a minute per orbit.
 - `data/transiting_planets.csv` is the NASA Exoplanet Archive composite table of transiting planets, downloaded
