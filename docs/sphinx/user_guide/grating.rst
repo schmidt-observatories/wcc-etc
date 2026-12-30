@@ -83,6 +83,32 @@ include order +1 (``orders=``), and ``n_reads`` must be a positive integer.
 ``get_band_snr`` and ``get_band_exptime_for_snr`` warn when the brightest pixel
 saturates.
 
+Extracted spectrum
+------------------
+
+``grating.extract_spectrum(time)`` returns the first-order spectrum per detector
+column along the trace (12 nm per pixel on the IMX455):
+
+.. code-block:: python
+
+   spec = grating.extract_spectrum(60, add_noise=True, seed=1)
+   plt.errorbar(spec["wave_nm"], spec["flux"], spec["flux_err"], fmt=".")
+   plt.plot(spec["wave_nm"], spec["flux_model"])
+
+Each column is summed in the same box as the bands, the sky and dark level are
+subtracted, and the electrons are divided by ``grating.response()``: the box
+electrons per second for a source of F_lambda = 1 erg / s / cm2 / Angstrom,
+rendered through the image model, so it carries the throughput, the wavelength
+width of a pixel, the light the box loses and the PSF smoothing along the
+trace. ``flux`` and ``flux_err`` are in erg / s / cm2 / Angstrom; ``electrons``,
+``electrons_err`` and ``snr`` are per column. Nothing is deconvolved, so a
+spectrum with structure narrower than the PSF along the trace is smoothed, and
+``flux`` then differs from ``flux_model`` (the scene spectrum averaged over each
+pixel). The light of other orders and of unresolved contaminants in the box is
+not subtracted. ``image_e=`` (electrons, dispersion along x) with ``origin=``
+and ``background_e=`` extracts from any image, e.g. a cutout of a full-frame
+wcc-sim simulation; its variance is then estimated from its own counts.
+
 Results are cached per grating and follow the wrapped simulation: changing the
 scene, sensor or telescope through ``grating.sim`` (``set_scene``, ``update``,
 ``update_scene`` ...) recomputes them.

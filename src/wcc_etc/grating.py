@@ -19,7 +19,8 @@ The throughput is the ``nofilter`` sensor curve (telescope x WCC contamination
 and reserve x detector QE, end of life) times the edge coating times the scalar
 diffraction efficiency of the staircase. :class:`GratingSimulation` renders the
 dispersed image of the scene source (all requested orders) and extracts
-per-band signal-to-noise in a box along the first order.
+per-band signal-to-noise and the flux-calibrated first-order spectrum in a box
+along the first order.
 
 Not modelled: static wavefront error (pass ``psf=`` for a non-Airy PSF), FSM
 smear, the +-3.6% dispersion change across the tilted sensor, extended sources.
@@ -29,6 +30,7 @@ import dataclasses
 import warnings
 
 import numpy as np
+from astropy import constants as const
 from astropy import units as u
 from scipy.integrate import cumulative_trapezoid, trapezoid
 from scipy.signal import fftconvolve
@@ -367,9 +369,19 @@ class GratingSimulation:
         key = ("image", orders, float(psf_step_nm), bool(source_only), k)
         if key in self.cache:
             return self.cache[key]
+        point = self.element_rates()[0 if source_only else 1]
+        self.cache[key] = self.render_rates(point, orders, psf_step_nm, k)
+        return self.cache[key]
+
+    def render_rates(self, point, orders, psf_step_nm=25.0, oversample=1):
+        """Dispersed image of a point source of ``point`` e-/s/nm on ``self.wave_nm``.
+
+        The rendering behind :meth:`rate_image`, for any spectrum given as
+        rates before the grating; not cached.
+        """
+        k = int(oversample)
         ny, nx, x0, y0 = self.canvas()
         ny, nx = ny * k, nx * k
-        point = self.element_rates()[0 if source_only else 1]
         ctx = ImageSimulator(self.sim, npix=self.psf_npix)._context()
         if k > 1:
             # the PSF on the fine grid; 3 sub-samples per fine pixel are enough
@@ -406,9 +418,7 @@ class GratingSimulation:
             if self.half == "red":
                 psf = psf.T
             image += fftconvolve(trace, psf, mode="same")
-        image = np.clip(image, 0.0, None)
-        self.cache[key] = image
-        return image
+        return np.clip(image, 0.0, None)
 
     def oriented(self, image):
         """Rotate a dispersion-along-x image to the half's detector orientation."""
@@ -533,3 +543,151 @@ class GratingSimulation:
                 stacklevel=2,
             )
         return times
+
+    # -------------------------------------------------------------- extraction
+    def unit_flux_rates(self):
+        """e-/s/nm before the grating for F_lambda = 1 erg / s / cm2 / Angstrom."""
+        photons_per_erg = (self.wave_nm * u.nm / (const.h * const.c)).to_value(
+            1 / u.erg
+        )
+        throughput = self.sim.sensor.bandpass(self.wave_nm * u.nm).value
+        area_cm2 = self.sim.telescope.surface.to_value(u.cm**2)
+        return photons_per_erg * throughput * area_cm2 * 10.0  # 10 Angstrom per nm
+
+    def trace_columns(self):
+        """``(columns, wave_nm)`` of the first-order trace over the bands of the half.
+
+        ``columns`` index the dispersion-along-x canvas; ``wave_nm`` is the
+        first-order wavelength at the centre of each.
+        """
+        _, _, x0, _ = self.canvas()
+        bands = self.design["bands"].values()
+        lo, hi = min(b[0] for b in bands), max(b[1] for b in bands)
+        columns = np.arange(
+            int(np.ceil(x0 + self.offset_px(lo))),
+            int(np.floor(x0 + self.offset_px(hi))) + 1,
+        )
+        return columns, (columns - x0) / self.dispersion_px_per_nm
+
+    def response(self):
+        """First-order e-/s in the extraction box per column, per unit F_lambda.
+
+        The response of each column of :meth:`trace_columns` to a source of
+        F_lambda = 1 erg / s / cm2 / Angstrom at every wavelength, rendered like
+        the image, so it holds the throughput, the wavelength width of a pixel,
+        the light the box loses across the dispersion and the smoothing by the
+        PSF along it.
+        """
+        if "response" not in self.cache:
+            ny, _, _, y0 = self.canvas()
+            wy = box_weights(ny, y0, self.aperture_mas / self.plate_scale_mas)
+            image = self.render_rates(self.unit_flux_rates(), (1,))
+            self.cache["response"] = (image * wy[:, None]).sum(axis=0)
+        return self.cache["response"][self.trace_columns()[0]]
+
+    def extract_spectrum(
+        self,
+        time,
+        n_reads=1,
+        add_noise=False,
+        seed=None,
+        image_e=None,
+        origin=None,
+        background_e=None,
+    ):
+        """First-order spectrum of the source: wavelength, flux and flux error.
+
+        Each detector column of the first-order trace is summed in the
+        extraction box (``+-aperture_mas`` across the dispersion), the sky and
+        dark level are subtracted, and the electrons are divided by
+        :meth:`response` to give F_lambda. Nothing is deconvolved: at R ~ 20 the
+        spectrum is the source spectrum smoothed by the PSF along the trace, and
+        a spectrum with structure on that scale is not recovered exactly. Light
+        of the other orders and of unresolved contaminants in the box is not
+        subtracted.
+
+        Parameters
+        ----------
+        time : float or Quantity
+            Total exposure time (s).
+        n_reads : int
+            Frames the exposure is split into (read noise once per frame).
+        add_noise : bool
+            Extract from one noisy realisation (``seed``) in place of the
+            noiseless image. The errors are the expected ones either way.
+        image_e : 2-D array, optional
+            Extract from this image in electrons, dispersion along +x (see
+            :meth:`oriented`), e.g. a cutout of a full-frame simulation. Its
+            variance is estimated from its own counts.
+        origin : (row, column), optional
+            Position of the zeroth-order image in ``image_e``, in pixels (may
+            be fractional). Default the :meth:`canvas` origin.
+        background_e : float, optional
+            Sky plus dark level of ``image_e`` in electrons per pixel. Default
+            the model level for ``time``.
+
+        Returns
+        -------
+        dict of arrays, one entry per column along the trace:
+            ``wave_nm``, ``flux`` and ``flux_err`` (erg / s / cm2 / Angstrom),
+            ``flux_model`` (the scene source averaged over each pixel, before
+            any smoothing by the PSF, for comparison), ``electrons`` and
+            ``electrons_err`` (source electrons in the box), and ``snr``.
+        """
+        if 1 not in self.orders:
+            raise ValueError("extraction needs order +1 in `orders`")
+        t = u.Quantity(time, u.s).value
+        n_reads = self.sim._resolve_n_reads(n_reads)
+        sensor = self.sim.sensor
+        dark = sensor.dark_current.to(u.electron / (u.s * u.pix)).value
+        read_noise = sensor.read_noise.to(u.electron / u.pix).value
+        per_pix = (self.background_rate_per_pix() + dark) * t
+        _, _, x0, y0 = self.canvas()
+        columns, wave = self.trace_columns()
+        if image_e is None:
+            expected = self.rate_image() * t + per_pix
+            image_e = expected
+            if add_noise:
+                frame = self.simulate(t, n_reads=n_reads, seed=seed).image_e
+                image_e = self.oriented(frame)
+        else:
+            image_e = np.asarray(image_e, dtype=float)
+            expected = np.clip(image_e, 0.0, None)  # variance from the data
+            if origin is not None:
+                # whole-pixel move of the columns; the fraction goes into the
+                # wavelengths and the centre of the box
+                columns = columns + int(round(origin[1])) - x0
+                wave = (columns - float(origin[1])) / self.dispersion_px_per_nm
+                y0 = float(origin[0])
+        if columns[0] < 0 or columns[-1] >= image_e.shape[1]:
+            raise ValueError("the first-order trace does not fit in `image_e`")
+        if background_e is None:
+            background_e = per_pix
+        wy = box_weights(image_e.shape[0], y0, self.aperture_mas / self.plate_scale_mas)
+        electrons = (image_e[:, columns] * wy[:, None]).sum(axis=0)
+        electrons = electrons - background_e * wy.sum()
+        variance = (expected[:, columns] * wy[:, None] ** 2).sum(axis=0)
+        variance = variance + (wy**2).sum() * read_noise**2 * n_reads
+        electrons_err = np.sqrt(variance)
+        # at the wavelengths of these columns (they move with a fractional origin)
+        response = np.interp(wave, self.trace_columns()[1], self.response())
+        with np.errstate(divide="ignore", invalid="ignore"):
+            scale = np.where(response > 0, 1.0 / (response * t), np.nan)
+            unit = self.unit_flux_rates()
+            model = np.where(unit > 0, self.element_rates()[0] / unit, np.nan)
+        # the source spectrum averaged over the wavelengths of each pixel
+        half_px = 0.5 / self.dispersion_px_per_nm
+        cumulative = cumulative_trapezoid(
+            np.nan_to_num(model), self.wave_nm, initial=0.0
+        )
+        edges = np.interp([wave - half_px, wave + half_px], self.wave_nm, cumulative)
+        flux_model = (edges[1] - edges[0]) / (2 * half_px)
+        return {
+            "wave_nm": wave,
+            "flux": electrons * scale,
+            "flux_err": electrons_err * scale,
+            "flux_model": flux_model,
+            "electrons": electrons,
+            "electrons_err": electrons_err,
+            "snr": electrons / electrons_err,
+        }

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `GratingSimulation.extract_spectrum(time)`: the first-order spectrum of the source per
+  detector column, as wavelength, F_lambda and its 1-sigma error (plus the source
+  electrons and SNR per column), from the noiseless image, a noisy realisation
+  (`add_noise=True`) or an image passed in (`image_e=`, e.g. a cutout of a full-frame
+  wcc-sim grating field). Calibrated with `GratingSimulation.response()`, the box
+  electrons per unit F_lambda rendered through the same image model. Under development
+  like the rest of the grating.
+
 ## v0.1.2 (2026-11-29)
 
 - Slitless grating ETC (`wcc_etc.grating`, `GratingSimulation`): the two-zone R ~ 20
