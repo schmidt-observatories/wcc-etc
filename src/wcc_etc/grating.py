@@ -606,6 +606,9 @@ class GratingSimulation:
         of the other orders and of unresolved contaminants in the box is not
         subtracted.
 
+        Warns when the brightest pixel of a frame saturates (for ``image_e``,
+        the brightest pixel of the extraction box, averaged over ``n_reads``).
+
         Parameters
         ----------
         time : float or Quantity
@@ -644,7 +647,9 @@ class GratingSimulation:
         per_pix = (self.background_rate_per_pix() + dark) * t
         _, _, x0, y0 = self.canvas()
         columns, wave = self.trace_columns()
-        if image_e is None:
+        external = image_e is not None
+        if not external:
+            saturated = self.is_saturated(t, n_reads)
             expected = self.rate_image() * t + per_pix
             image_e = expected
             if add_noise:
@@ -664,6 +669,14 @@ class GratingSimulation:
         if background_e is None:
             background_e = per_pix
         wy = box_weights(image_e.shape[0], y0, self.aperture_mas / self.plate_scale_mas)
+        if external:
+            box = image_e[:, columns][wy > 0]
+            saturated = saturation_mask_from_image_e(sensor, box / n_reads).any()
+        if saturated:
+            warnings.warn(
+                "the brightest pixel saturates; use more reads or a shorter exposure",
+                stacklevel=2,
+            )
         electrons = (image_e[:, columns] * wy[:, None]).sum(axis=0)
         electrons = electrons - background_e * wy.sum()
         variance = (expected[:, columns] * wy[:, None] ** 2).sum(axis=0)
@@ -675,13 +688,16 @@ class GratingSimulation:
             scale = np.where(response > 0, 1.0 / (response * t), np.nan)
             unit = self.unit_flux_rates()
             model = np.where(unit > 0, self.element_rates()[0] / unit, np.nan)
-        # the source spectrum averaged over the wavelengths of each pixel
+        # the source spectrum averaged over the wavelengths of each pixel, or over
+        # the part of the pixel where the throughput defines it (it ends at 1100 nm)
         half_px = 0.5 / self.dispersion_px_per_nm
-        cumulative = cumulative_trapezoid(
-            np.nan_to_num(model), self.wave_nm, initial=0.0
-        )
-        edges = np.interp([wave - half_px, wave + half_px], self.wave_nm, cumulative)
-        flux_model = (edges[1] - edges[0]) / (2 * half_px)
+        defined = np.isfinite(model)
+        grid = self.wave_nm[defined]
+        cumulative = cumulative_trapezoid(model[defined], grid, initial=0.0)
+        edges = np.clip([wave - half_px, wave + half_px], grid[0], grid[-1])
+        with np.errstate(divide="ignore", invalid="ignore"):
+            flux_model = np.diff(np.interp(edges, grid, cumulative), axis=0)[0]
+            flux_model = flux_model / np.diff(edges, axis=0)[0]
         return {
             "wave_nm": wave,
             "flux": electrons * scale,
