@@ -37,12 +37,15 @@ dependencies = [
 [project.optional-dependencies]
 lightcurve = ["lazuli-exo[transit]>=0.1.2"]
 exoarchive = ["lazuli-exo[archive]>=0.1.2"]
+# Interactive focal-plane overlay (wcc_etc.fov).
+fov = ["anywidget>=0.9"]
 docs = [
   "sphinx>=7",
   "sphinx-rtd-theme>=2.0",
   "nbsphinx>=0.9",
   "ipykernel",
   "myst-parser",
+  "anywidget>=0.9",  # tutorial 10 (wcc_etc.fov)
 ]
 dev = [
   "pytest",

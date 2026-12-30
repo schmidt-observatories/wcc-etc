@@ -59,6 +59,7 @@ Modules
    extended
    galaxy
    grating
+   fov
    airy
    radial_data
    spectral
