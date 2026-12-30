@@ -32,6 +32,7 @@ the light-curve and Exoplanet Archive helpers:
    pip install -e ".[docs]"         # Sphinx, nbsphinx, the theme
    pip install -e ".[lightcurve]"   # transit light-curve modelling
    pip install -e ".[exoarchive]"   # NASA Exoplanet Archive queries
+   pip install -e ".[fov]"          # interactive field-of-view overlay
 
 Using a conda environment
 -------------------------

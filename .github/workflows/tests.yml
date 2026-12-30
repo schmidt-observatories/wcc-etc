@@ -31,7 +31,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install pytest
           # [lightcurve] adds jaxoplanet; the transit physics tests skip without it.
-          pip install -e ".[lightcurve]"
+          pip install -e ".[lightcurve,fov]"
 
       - name: Run tests
         run: |

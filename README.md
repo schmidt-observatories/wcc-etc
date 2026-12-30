@@ -31,6 +31,7 @@ pip install -e ".[dev]"    # development tools (pytest, ruff, mypy, pre-commit)
 pip install -e ".[docs]"   # documentation build (Sphinx, nbsphinx, etc.)
 pip install -e ".[lightcurve]"   # transit light-curve modelling (jaxoplanet)
 pip install -e ".[exoarchive]"   # NASA Exoplanet Archive queries
+pip install -e ".[fov]"   # interactive field-of-view overlay (anywidget)
 ```
 
 # Quick Start
@@ -127,6 +128,7 @@ See the `notebooks/` directory for example tutorials:
 | `07_sersic_host.ipynb` | A transient on a galaxy: Sersic-profile hosts (`profile="sersic"`), total-mag vs μ_e normalization, nuclear vs offset SNR and saturation. |
 | `08_galaxy_host.ipynb` | A supernova in a real galaxy: NGC hosts moved to the SN redshift (`host="ngc0628"`, `redshift`, `magabs`), the host under the transient, SNR against offset. |
 | `09_slitless_grating.ipynb` | A slitless grating in a filter slot: `GratingSimulation` on the IMX455 and the HWK4123, the dispersed image, SNR per band against magnitude, comparison with the grating trade memo. |
+| `10_field_of_view.ipynb` | The focal plane of the WCC, IFS and ESC (`wcc_etc.fov`), and an overlay on Aladin Lite that you can drag and rotate. |
 
 
 # Known limitations (0.1.2)

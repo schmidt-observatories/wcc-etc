@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Focal plane of the WCC, IFS and ESC (`wcc_etc.fov`, extra `[fov]`): `plot_fov()` draws
+  the layout and `WCCFov(ra, dec, pa)` overlays it on Aladin Lite in a notebook, where it
+  can be dragged, rotated and rolled. Positions are approximate. Tutorial
+  `10_field_of_view.ipynb`.
+
 ## v0.1.2 (2026-11-29)
 
 - Slitless grating ETC (`wcc_etc.grating`, `GratingSimulation`): the two-zone R ~ 20

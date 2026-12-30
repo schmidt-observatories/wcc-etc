@@ -41,6 +41,9 @@ download it and change the numbers to see what happens.
      - A slitless grating in a filter slot: ``GratingSimulation`` on the
        IMX455 and the HWK4123, the dispersed image, SNR per band against
        magnitude, and a comparison with the grating trade memo.
+   * - :doc:`notebooks/10_field_of_view`
+     - The focal plane of the WCC, IFS and ESC (``wcc_etc.fov``), and an
+       overlay on Aladin Lite that you can drag and rotate.
 
 .. toctree::
    :maxdepth: 1
@@ -55,3 +58,4 @@ download it and change the numbers to see what happens.
    notebooks/07_sersic_host
    notebooks/08_galaxy_host
    notebooks/09_slitless_grating
+   notebooks/10_field_of_view
