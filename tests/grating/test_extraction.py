@@ -1,5 +1,7 @@
 """Flux-calibrated first-order spectrum of the grating ETC."""
 
+import warnings
+
 import numpy as np
 import pytest
 
@@ -45,6 +47,15 @@ class TestCalibration:
         )
         spec = grating.extract_spectrum(TIME)
         assert spec["flux"] == pytest.approx(spec["flux_model"], rel=0.02)
+
+    @pytest.mark.parametrize("kind", ["zwo", "qcmos"])
+    def test_flat_model_is_flat_to_the_red_edge(self, kind):
+        """The model of a flat source stays flat in the last pixel before 1100 nm."""
+        grating = GratingSimulation.from_sensor_and_scene(
+            kind, make_scene(name="flat", flat_unit="flam"), half="red"
+        )
+        model = grating.extract_spectrum(TIME)["flux_model"]
+        assert model == pytest.approx(np.median(model), rel=0.01)
 
     def test_flux_scales_with_brightness(self, spectrum):
         """One magnitude fainter is a factor 2.512 less flux."""
@@ -135,6 +146,40 @@ class TestExternalImage:
         frame = red.simulate(TIME, add_noise=False).image_clean
         spec = red.extract_spectrum(TIME, image_e=red.oriented(frame))
         assert spec["flux"] == pytest.approx(red.extract_spectrum(TIME)["flux"])
+
+
+class TestSaturation:
+    @pytest.fixture(scope="class")
+    def bright(self):
+        return GratingSimulation.from_sensor_and_scene(
+            "zwo", make_scene(mag=8), half="blue"
+        )
+
+    def test_saturated_source_warns(self, bright):
+        """A source that saturates the peak pixel warns."""
+        with pytest.warns(UserWarning, match="brightest pixel saturates"):
+            bright.extract_spectrum(600)
+
+    def test_saturated_external_image_warns(self, blue):
+        """A passed image is judged on its own counts, not on the scene."""
+        image = np.full(blue.rate_image().shape, 1e6)
+        with pytest.warns(UserWarning, match="brightest pixel saturates"):
+            blue.extract_spectrum(1e-3, image_e=image)
+
+    def test_unsaturated_source_is_silent(self, blue):
+        """A short exposure of a faint source does not warn."""
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            spec = blue.extract_spectrum(0.1)
+        assert spec["snr"].size
+
+    def test_unsaturated_external_image_is_silent(self, bright):
+        """A dark image does not warn even if the scene would saturate."""
+        image = np.zeros(bright.rate_image().shape)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            spec = bright.extract_spectrum(600, image_e=image, background_e=0.0)
+        assert spec["snr"].size
 
 
 class TestGuards:

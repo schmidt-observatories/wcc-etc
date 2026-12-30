@@ -7,8 +7,8 @@
   electrons and SNR per column), from the noiseless image, a noisy realisation
   (`add_noise=True`) or an image passed in (`image_e=`, e.g. a cutout of a full-frame
   wcc-sim grating field). Calibrated with `GratingSimulation.response()`, the box
-  electrons per unit F_lambda rendered through the same image model. Under development
-  like the rest of the grating.
+  electrons per unit F_lambda rendered through the same image model. Warns when the
+  brightest pixel saturates. Under development like the rest of the grating.
 
 ## v0.1.2 (2026-11-29)
 

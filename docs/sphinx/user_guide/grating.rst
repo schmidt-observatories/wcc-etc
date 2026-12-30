@@ -108,6 +108,8 @@ pixel). The light of other orders and of unresolved contaminants in the box is
 not subtracted. ``image_e=`` (electrons, dispersion along x) with ``origin=``
 and ``background_e=`` extracts from any image, e.g. a cutout of a full-frame
 wcc-sim simulation; its variance is then estimated from its own counts.
+``extract_spectrum`` warns when the brightest pixel saturates; the returned
+spectrum is not corrected for it.
 
 Results are cached per grating and follow the wrapped simulation: changing the
 scene, sensor or telescope through ``grating.sim`` (``set_scene``, ``update``,
